@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>You Are An Idiot! スマホ版シミュレーター (音声合成)</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden; /* 本体スクロールを禁止 */
+            font-family: monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #000;
+        }
+
+        /* 最初に表示する中央のボタンとメッセージ */
+        #start-screen {
+            text-align: center;
+            color: #fff;
+            padding: 20px;
+            border: 3px solid #fff;
+        }
+
+        #start-button {
+            padding: 15px 30px;
+            font-size: 24px;
+            cursor: pointer;
+            background-color: #f00;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            margin-top: 20px;
+        }
+
+        /* 増殖するウインドウ（div）のスタイル */
+        .idiot-window {
+            position: absolute;
+            width: 250px; /* サイズは適宜調整 */
+            height: 150px;
+            text-align: center;
+            border: 2px solid;
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.05s linear; /* 動きをスムーズに */
+            user-select: none; /* テキスト選択を防止 */
+        }
+
+        /* 点滅アニメーション */
+        @keyframes flash-animation {
+            0%, 49% {
+                background-color: #fff;
+                color: #000;
+                border-color: #000;
+            }
+            50%, 100% {
+                background-color: #000;
+                color: #fff;
+                border-color: #fff;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1>You Are An Idiot! シミュレーター</h1>
+        <p>ボタンを押すとシミュレーションが始まります。<br>音量を上げてお試しください。</p>
+        <button id="start-button">START</button>
+    </div>
+
+    <script>
+        const startButton = document.getElementById('start-button');
+        const startScreen = document.getElementById('start-screen');
+        const body = document.body;
+
+        let windowCount = 0;
+        const MAX_WINDOWS = 100; // 安全のため増殖数の上限を設定
+
+        // 音声を再生する関数（Web Speech APIを使用）
+        function speakIdiot() {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance('You Are An Idiot!');
+                utterance.lang = 'en-US'; // 英語で再生
+                utterance.rate = 1.5; // 少し早口に
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // 窓を生成し、ランダムな位置に配置する関数
+        function createIdiotWindow() {
+            if (windowCount >= MAX_WINDOWS) return;
+            windowCount++;
+
+            const win = document.createElement('div');
+            win.className = 'idiot-window';
+            win.style.left = `${Math.random() * (window.innerWidth - 250)}px`;
+            win.style.top = `${Math.random() * (window.innerHeight - 150)}px`;
+            
+            // 点滅アニメーションを適用
+            win.style.animation = 'flash-animation 0.1s infinite step-end';
+
+            win.innerHTML = `
+                you are an idiot!
+                <div>☺︎☺︎☺︎</div>
+            `;
+            body.appendChild(win);
+            
+            // 動き回るためのランダムな方向を設定
+            win.dx = (Math.random() - 0.5) * 5;
+            win.dy = (Math.random() - 0.5) * 5;
+
+            // 音声を再生（増殖するたびに重なる）
+            // 💡 スマホ/ブラウザによっては、一度に多数の合成音声の再生ができない場合があります。
+            speakIdiot(); 
+
+            // 動き回る処理
+            function moveWindow() {
+                let x = parseFloat(win.style.left);
+                let y = parseFloat(win.style.top);
+
+                // 壁に当たったら方向を反転
+                if (x + win.dx < 0 || x + 250 + win.dx > window.innerWidth) {
+                    win.dx = -win.dx;
+                }
+                if (y + win.dy < 0 || y + 150 + win.dy > window.innerHeight) {
+                    win.dy = -win.dy;
+                }
+
+                win.style.left = `${x + win.dx}px`;
+                win.style.top = `${y + win.dy}px`;
+                
+                // requestAnimationFrameを使ってスムーズにアニメーション
+                requestAnimationFrame(moveWindow);
+            }
+            requestAnimationFrame(moveWindow);
+
+            // クリックで次のウィンドウを生成
+            win.addEventListener('click', createIdiotWindow);
+        }
+
+        // スタートボタンを押したときの処理
+        startButton.addEventListener('click', () => {
+            // スタート画面を非表示にする
+            startScreen.style.display = 'none';
+
+            // 最初のウィンドウを生成
+            createIdiotWindow();
+        });
+
+    </script>
+</body>
+</html>
